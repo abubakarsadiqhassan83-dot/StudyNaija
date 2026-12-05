@@ -1,0 +1,60 @@
+/* Blue Night is optional. With no theme attribute, use the original palette. */
+:root[data-study-theme="blue"] {
+  color-scheme:dark;
+  --v5-bg:#111c32; --v5-glow:#294b73; --v5-glow2:#1b6169;
+  --v5-text:#eef6ff; --v5-muted:#c4d5e7; --v5-accent:#9fe2e8;
+  --v5-surface:#1b304aee; --v5-surface2:#254659d6; --v5-input:#17283e;
+  --v5-border:#a2d5e76b; --v5-highlight:#d3f8ff40; --v5-button:#a7e2e8; --v5-button-text:#163144;
+  --v5-active:#274f67; --v5-shadow:#0b142980; --v5-error:#ffb0a9;
+}
+html[data-study-theme] {
+  --deep:var(--v5-text); --muted:var(--v5-muted); --green:var(--v5-accent);
+  --line:var(--v5-border); --paper:var(--v5-input); --mint:var(--v5-active); --fern:var(--v5-accent);
+}
+html[data-study-theme] body {
+  color:var(--v5-text);
+  background:radial-gradient(ellipse at 85% 0%,var(--v5-glow),transparent 65%),
+    radial-gradient(ellipse at 0% 80%,var(--v5-glow2),transparent 60%),var(--v5-bg);
+}
+html[data-study-theme] :is(.shell,.hero,#stage-note,.section.soft) { background:transparent; color:var(--v5-text); }
+html[data-study-theme] :is(.panel,.metric,.card,.dashboard-path,.study-pass,.sidebar,.owner-sidebar,.owner-welcome,.dashboard-intro,.exam-preview,.banner,.exam-timer,.auth-page .box,body>header),
+html[data-study-theme] body:is(.admin-mode,.local-student) :is(.sidebar,.metric,.owner-overview-grid>.panel,.dashboard-lower>.panel) {
+  color:var(--v5-text); background:linear-gradient(145deg,var(--v5-surface),var(--v5-surface2));
+  border:1px solid var(--v5-border); box-shadow:inset 0 1px var(--v5-highlight),0 10px 30px var(--v5-shadow);
+  backdrop-filter:blur(14px);
+}
+html[data-study-theme] body:is(.admin-mode,.local-student) .shell { background:transparent; }
+html[data-study-theme] :is(.owner-welcome h2,.dashboard-intro h2,.student-dashboard h3,body.admin-mode .appmain #view>.owner-section>h2,.owner-sidebar-heading,.auth-page .auth-brand,.account-welcome h2) { color:var(--v5-text); }
+html[data-study-theme] :is(.hero p,.hero .notice,.banner p,.dashboard-intro p,.owner-welcome p,.sidebar .side-title,.owner-sidebar-heading span,.sidebar .notice,.account-welcome p,.account-heading p,.help-page p,.help-page label,.help-page .help-copy,.help-page .help-record summary,.auth-page .account-welcome p,.auth-page .account-heading p) { color:var(--v5-muted); }
+html[data-study-theme] :is(#admin-overview #admin-metrics .metric,#admin-overview #admin-metrics small,#admin-overview #overview-status,.auth-page .brand span,.account-welcome .account-welcome-label) { color:var(--v5-accent); }
+html[data-study-theme] :is(.sidebar .side-link,.owner-sidebar .side-link,body>header .navlinks,body>header .navlinks a:hover,.account-form-pane .account-tabs a,.account-form-pane #auth-form label,.account-form-pane #auth-form legend,.account-form-pane #auth-form .hint,.auth-page a) { color:var(--v5-text); }
+html[data-study-theme] :is(.sidebar .side-link:hover,.owner-sidebar .side-link:hover,.sidebar .side-link.active,.owner-sidebar a[aria-current="page"],.account-form-pane .account-tabs a[aria-current="page"],.exam-list a:hover) { background:var(--v5-active); color:var(--v5-text); }
+html[data-study-theme] :is(.btn,body>header .btn,.hero-actions .btn:first-child,.dashboard-intro .btn,.help-page button,.auth-page button,.auth-page .account-form-pane .account-submit) { background:var(--v5-button); color:var(--v5-button-text); border-color:var(--v5-border); }
+html[data-study-theme] :is(.btn:hover,body>header .btn:hover,.hero-actions .btn:first-child:hover,.dashboard-intro .btn:hover,.help-page button:hover) { filter:brightness(1.12); }
+html[data-study-theme] :is(.btn.outline,.hero-actions .btn.outline,.auth-page .account-form-pane .account-password-row button,.account-switch,.help-navigation a,.pill,.dashboard-board,.exam-list strong) { background:var(--v5-active); color:var(--v5-text); border-color:var(--v5-border); }
+html[data-study-theme] :is(.input,.option,.account-form-pane #auth-form input:not([type="checkbox"]),.account-form-pane #auth-form select,.auth-page input,.auth-page textarea,.auth-page select,.account-form-pane .account-tabs,.exam-list a,.owner-overview-grid .owner-quick-actions a) { background:var(--v5-input); color:var(--v5-text); border-color:var(--v5-border); }
+html[data-study-theme] :is(.option.selected,.account-form-pane .account-options label) { background:var(--v5-active); color:var(--v5-text); }
+html[data-study-theme] :is(.exam-list small,.exam-arrow,.auth-page .hint) { color:var(--v5-muted); }
+html[data-study-theme] :is(.account-welcome,.account-signup .account-welcome) { background:linear-gradient(140deg,var(--v5-surface2),var(--v5-surface)); border-color:var(--v5-border); }
+html[data-study-theme] :is(.auth-page .account-form-pane #auth-form .error,.help-page [role=alert]) { color:var(--v5-error); }
+html[data-study-theme] :is(.card p,.lesson,.notice,.sectionhead p,.foot p) { color:var(--v5-muted); }
+html[data-study-theme] .foot { background:var(--v5-input); color:var(--v5-text); }
+html[data-study-theme] .foot .brand { color:var(--v5-text)!important; }
+html[data-study-theme] :focus-visible { outline-color:var(--v5-accent); }
+.study-auth-top { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
+.auth-page .study-auth-top .auth-brand { margin:0; }
+.study-theme-control {
+  display:inline-grid; place-items:center; flex:none; width:44px; height:44px;
+  padding:0; margin:0; border:1px solid #ddb4759e; border-radius:50%;
+  background:#38291ff2; color:#ffdc91; font:700 25px/1 system-ui,sans-serif;
+}
+.study-theme-control:hover { background:#513922; }
+html[data-study-theme] .study-theme-control { background:var(--v5-active); color:var(--v5-accent); border-color:var(--v5-border); }
+html[data-study-theme] .study-theme-control:hover { filter:brightness(1.2); }
+@media(max-width:540px){ header .nav { gap:7px; } }
+@media(prefers-reduced-transparency:reduce){
+  html[data-study-theme] :is(.panel,.metric,.card,.dashboard-path,.sidebar,.owner-sidebar,.owner-welcome,.dashboard-intro,.auth-page .box,body>header),
+  html[data-study-theme] body:is(.admin-mode,.local-student) :is(.sidebar,.metric,.owner-overview-grid>.panel,.dashboard-lower>.panel) {
+    background:var(--v5-input); backdrop-filter:none;
+  }
+}

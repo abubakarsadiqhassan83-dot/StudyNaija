@@ -1,0 +1,15 @@
+{
+  "name": "studynaija-local-beta",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-worker.mjs",
+    "setup:owner": "node scripts/setup-owner.mjs",
+    "start": "node scripts/standalone-server.mjs",
+    "test": "node tests/standalone-auth.mjs && node tests/smoke.mjs && node tests/regression.mjs"
+  },
+  "dependencies": {
+    "read-excel-file": "9.3.20"
+  }
+}

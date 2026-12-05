@@ -1,0 +1,35 @@
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync,readdirSync} from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+const db=new DatabaseSync(':memory:');
+for(const f of readdirSync('drizzle').filter(f=>f.endsWith('.sql')).sort())db.exec(readFileSync('drizzle/'+f,'utf8'));
+const DB={prepare(sql){return {bind(...values){const st=db.prepare(sql);return {async first(){return st.get(...values)||null},async all(){return {results:st.all(...values)}},async run(){const r=st.run(...values);return {meta:{changes:r.changes}}}}}}}};
+const bank=readFileSync('worker/jamb-bank.js','utf8').replaceAll('export const ','const ').replaceAll('export function ','function ');
+const worker=readFileSync('worker/index.js','utf8').replaceAll('export function ','function ').replace('export default','globalThis.worker=');
+const ctx=vm.createContext({Response,Request,URL,console});vm.runInContext("const SITE_HTML='test';"+bank+worker,ctx);
+async function call(path,method='GET',body,user='student-a'){const h={'content-type':'application/json'};if(user)h['oai-authenticated-user-id']=user;const r=await ctx.worker.fetch(new Request('https://test/api/'+path,{method,headers:h,...(body?{body:JSON.stringify(body)}:{})}),{DB});return {status:r.status,body:await r.json()}}
+const year=new Date().getUTCFullYear()+1;
+const subjects=['Use of English','Government','Economics','Commerce'];
+assert.equal((await call('me','GET',null,null)).status,401);
+assert.equal((await call('jamb/bank')).body.catalogue.length,25);
+assert.equal((await call('jamb/combination','PUT',{year,subjects})).body.changesUsed,0);
+assert.equal((await call('jamb/combination','PUT',{year,subjects:[subjects[0],...subjects.slice(1).reverse()]})).body.changesUsed,0);
+const changed=['Use of English','Government','Economics','History'];
+assert.equal((await call('jamb/combination','PUT',{year,subjects:changed})).body.changesUsed,1);
+assert.equal((await call('jamb/combination','PUT',{year,subjects})).status,409);
+assert.equal((await call('jamb/combination','PUT',{year:year+1,subjects})).body.changesUsed,0);
+assert.equal((await call('jamb/combination?year='+year,'GET',null,'student-b')).body.subjects,null);
+assert.equal((await call('jamb/combination','PUT',{year,subjects:['Use of English','History','History','Music']})).status,400);
+assert.equal((await call('jamb/submit','POST',{mode:'quick',subjects:['English','Government','Economics','Commerce'],answers:{},examYear:year})).status,409);
+const mock=await call('jamb/submit','POST',{mode:'quick',subjects:['English','Government','Economics','Commerce'],answers:{},examYear:year+1});assert.equal(mock.body.total,16);assert.equal(mock.body.correct,0);
+const hist=(await call('jamb/history')).body.attempts;assert.equal(hist.length,1);assert.equal(hist[0].examYear,year+1);assert.equal(hist[0].subjects[1],'Government');
+assert.equal((await call('jamb/history','GET',null,'student-b')).body.attempts.length,0);
+for(const board of ['WAEC','NECO']){const r=await call('school/submit','POST',{board,subject:'English',answers:[1,1,1,2,1,2,1,1]});assert.equal(r.body.score,100);assert.equal(r.body.review.length,8);await call('school/essay','PUT',{board,subject:'English',text:board+' draft'});assert.equal((await call('school/essay?board='+board+'&subject=English')).body.draft,board+' draft')}
+assert.equal((await call('school/history')).body.attempts.length,2);assert.equal((await call('school/history','GET',null,'student-b')).body.attempts.length,0);
+assert.equal((await call('school/submit','POST',{board:'OTHER',subject:'English',answers:[]})).status,400);
+assert.equal((await call('school/essay','PUT',{board:'WAEC',subject:'English',text:'x'.repeat(10001)})).status,400);
+assert.equal((await call('school/essay?board=WAEC&subject=English','GET',null,'student-b')).body.draft,'');
+for(const f of readdirSync('features'))new vm.Script(readFileSync('features/'+f,'utf8'),{filename:f});
+const html=readFileSync('dist/index.html','utf8');for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
+console.log('PASS: migrations, authentication, 25-subject catalogue, annual change/reorder/rollover, user isolation, immutable mock snapshot/year, WAEC/NECO scoring/history/drafts, invalid submissions, frontend syntax.');

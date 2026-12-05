@@ -1,0 +1,10 @@
+CREATE TABLE IF NOT EXISTS support_requests (
+  id INTEGER PRIMARY KEY,
+  receipt_hash TEXT NOT NULL UNIQUE,
+  email TEXT NOT NULL,
+  category TEXT NOT NULL,
+  message TEXT NOT NULL,
+  reply TEXT NOT NULL DEFAULT '',
+  resolved INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
