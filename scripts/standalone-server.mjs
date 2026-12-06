@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync,readdirSync,mkdirSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,timingSafeEqual} from 'node:crypto';
 import worker,{ownerPagePath} from '../dist/server/index.js';
 import {accountPage} from './account-pages.mjs';
 import {createPasswordReset,resetEmailAvailable} from './password-reset.mjs';
@@ -36,7 +36,14 @@ const DB={prepare(sql){const st=db.prepare(sql);return{bind(...params){return{
   all:async()=>({results:st.all(...params)}),
   run:async()=>({meta:{changes:st.run(...params).changes}})
 }}}}};
-const host='127.0.0.1',port=Number(process.env.PORT||3001);
+const preview=process.env.RENDER==='true';
+const previewPassword=process.env.STUDYNAIJA_PREVIEW_PASSWORD||'';
+const previewUrl=preview?new URL(process.env.RENDER_EXTERNAL_URL||'https://studynaija.onrender.com'):null;
+if(preview&&(previewPassword.length<20||previewUrl.protocol!=='https:')){
+  throw Error('Render preview requires a password of at least 20 characters and an HTTPS external URL.');
+}
+const previewAuth=preview?Buffer.from(sessionHash('Basic '+Buffer.from('preview:'+previewPassword).toString('base64')),'hex'):null;
+const host=preview?'0.0.0.0':'127.0.0.1',port=Number(process.env.PORT||3001);
 const limits=process.env.STUDYNAIJA_PRACTICE_LIMITS!=='0';
 const countdown=process.env.STUDYNAIJA_JAMB_DATE??'2027-03-15';
 const validCountdown=date=>typeof date==='string'&&(date===''||(/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date))&&new Date(date).toISOString().slice(0,10)===date));
@@ -80,7 +87,7 @@ const installAssets=new Map([
   ['/icons/studynaija-512.png','image/png']
 ].map(([path,type])=>[path,{type,body:readFileSync(resolve(root,'dist',path.slice(1)))}]));
 const installHead='<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/studynaija-192.png">';
-const cookie=(token,maxAge)=>`studynaija_sid=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
+const cookie=(token,maxAge)=>`studynaija_sid=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${preview?'; Secure':''}`;
 function userFor(req){
   const token=/\bstudynaija_sid=([a-f0-9]{64})\b/.exec(req.headers.cookie||'')?.[1];if(!token)return null;
   const row=db.prepare('SELECT u.* FROM standalone_sessions s JOIN standalone_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?').get(sessionHash(token),Date.now());
@@ -117,8 +124,14 @@ function validateRegistration(b){
   return {fullName,email,...location,level,exams,subjects};
 }
 createServer(async(req,res)=>{
-  const originUrl=`http://${host}:${req.socket.localPort}`;
+  const originUrl=previewUrl?.origin??`http://${host}:${req.socket.localPort}`;
   const url=new URL(req.url,originUrl),method=req.method;
+  if(preview&&url.pathname==='/healthz'&&['GET','HEAD'].includes(method)){
+    return respond(res,200,'OK',{'content-type':'text/plain'});
+  }
+  if(preview&&!timingSafeEqual(previewAuth,Buffer.from(sessionHash(req.headers.authorization||''),'hex'))){
+    return respond(res,401,'Preview sign-in required.',{'www-authenticate':'Basic realm="StudyNaija preview", charset="UTF-8"'});
+  }
   const asset=installAssets.get(url.pathname);
   if(asset&&['GET','HEAD'].includes(method)){
     return respond(res,200,method==='HEAD'?undefined:asset.body,{'content-type':asset.type,'content-length':asset.body.length});
@@ -435,7 +448,7 @@ createServer(async(req,res)=>{
     if(url.pathname.startsWith('/api/'))return json(res,403,{error:'This helper account only has access to its invited questions.'});
     return respond(res,302,'',{location:'/help'});
   }
-  if(user.role==='owner'&&['/','/index.html'].includes(url.pathname))return respond(res,302,'',{'location':'/admin'});
+  if(user.role==='owner'&&['/','/index.html'].includes(url.pathname))return respond(res,302,'',{location:'/admin'});
   if(user.role!=='owner'&&adminPath)return respond(res,403,shell('Access denied','<h1>Owner only</h1><p>This dashboard is restricted to the StudyNaija owner.</p><a href="/">Back to learning</a>'));
   try{
     const chunks=[];for await(const part of req)chunks.push(part);
@@ -457,5 +470,5 @@ createServer(async(req,res)=>{
 }).listen(port,host,function(){
   console.log(`Standalone StudyNaija: http://${host}:${this.address().port}`);
   console.log('Create a student account at /register; owner panel at /admin');
-  console.log('Local testing only; do not expose to the internet.');
+  console.log(preview?'Password-protected Render preview. Use test accounts only.':'Local testing only; do not expose to the internet.');
 });
